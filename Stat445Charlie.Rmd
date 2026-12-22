@@ -1,0 +1,117 @@
+---
+title: "STAT445 Final"
+author: "Charles Wiegel"
+date: "2026-12-18"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+```{r}
+library(dplyr)
+data.batting=read.csv(file="Batting.csv", header=T)
+
+set.seed(123)
+
+sampled_data <- data.batting %>%
+  filter(AB>= 300) %>%
+    mutate(
+      Era=case_when(
+        yearID <= 1900 ~ "1871-1900",
+        yearID <= 1920 ~ "1901-1920",
+        yearID <= 1941 ~ "1921-1941",
+        yearID <= 1976 ~ "1942-1976",
+        yearID <= 2015 ~ "1977-2015",
+      )
+    ) %>%
+  group_by(Era) %>%
+  slice_sample(n = 2000) %>%
+  ungroup()
+```
+
+```{r}
+sampled_data = sampled_data %>%
+  mutate(HR_rate = (HR/AB)*100)
+
+cw_data = sampled_data %>%
+  filter(Era == "1921-1941")
+
+myExplanatory = cw_data$yearID
+myResponse = cw_data$HR_rate
+
+head(cw_data)
+
+```
+
+```{r}
+
+summary(cw_data$HR)
+
+sd(cw_data$HR)
+mean(cw_data$AB)
+mean(myResponse)
+```
+##lin reg
+```{r}
+myModel = lm(formula = myResponse ~ myExplanatory)
+
+coef(myModel)
+summary(myModel)
+```
+
+##95% CI
+```{r}
+t.test(myResponse, conf.level=0.95)
+```
+
+##histogram
+```{r}
+library(ggplot2)
+
+ggplot(cw_data, aes(x=HR)) +
+  geom_histogram(binwidth=2,
+                 fill="darkgreen",
+                 color="black") +
+  labs(title="Distribution of Home Runs (1921-1941)",
+       x="Home Runs",
+       y="Frequency") +
+  theme_minimal()
+
+```
+##Boxplot
+```{r}
+ggplot(cw_data, aes(x=0, y=HR)) +
+  geom_boxplot(fill="darkgreen") +
+  labs(title="Home Run Distribution (1921-1941)",
+       x="",
+       y="Home Runs") +
+  theme_minimal()
+```
+##scatterplot
+```{r}
+ggplot(cw_data, aes(x=yearID, y=HR_rate)) +
+  geom_point(alpha=0.4, size=1) +
+  geom_smooth(method="lm", formula=y~x,
+              color="red", se=TRUE) +
+  labs(title="Home Run Production Over Time (1921-1941)",
+       x="Year",
+       y="Home Runs per 100 At-Bats") +
+  theme_minimal()
+```
+##table for presentation
+```{r}
+cw_data %>%
+  summarise(
+    Players = n(),
+    Mean_HR = mean(HR),
+    Median_HR = median(HR),
+    SD_HR = sd(HR),
+    Min_HR = min(HR),
+    Max_HR = max(HR),
+    Mean_AB = mean(AB),
+    Mean_HR_Rate = mean(HR_rate)
+  ) 
+```
+
